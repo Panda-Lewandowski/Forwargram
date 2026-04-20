@@ -3,7 +3,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from telethon import TelegramClient, events
+from telethon import types
+from telethon.errors import UserAlreadyParticipantError
 from telethon.sessions import StringSession
+from telethon.tl.functions.channels import JoinChannelRequest
+from telethon.tl.functions.messages import CheckChatInviteRequest, ImportChatInviteRequest
 from env_loader import load_project_env
 from lang import T
 
@@ -35,9 +39,39 @@ def normalize_channel_ref(channel_ref):
         if host in {"t.me", "telegram.me"}:
             parts = [part for part in parsed.path.split("/") if part]
             if parts:
+                if parts[0] == "joinchat" and len(parts) > 1:
+                    return f"https://t.me/joinchat/{parts[1]}"
+                if parts[0].startswith("+"):
+                    return f"https://t.me/{parts[0]}"
                 return f"@{parts[0]}"
 
     return ref
+
+
+def extract_invite_hash(channel_ref):
+    ref = channel_ref.strip()
+    if not ref:
+        return None
+
+    if ref.startswith("http://") or ref.startswith("https://"):
+        parsed = urlparse(ref)
+        host = parsed.netloc.lower().replace("www.", "")
+        if host in {"t.me", "telegram.me"}:
+            parts = [part for part in parsed.path.split("/") if part]
+            if not parts:
+                return None
+            if parts[0] == "joinchat" and len(parts) > 1:
+                return parts[1]
+            if parts[0].startswith("+"):
+                return parts[0][1:]
+        return None
+
+    if ref.startswith("joinchat/"):
+        return ref.split("/", 1)[1]
+    if ref.startswith("+"):
+        return ref[1:]
+
+    return None
 
 
 def read_source_channel_refs():
@@ -75,6 +109,65 @@ def read_source_channel_refs():
     return refs
 
 
+async def ensure_source_subscription(channel_ref):
+    print(f"{T['source_checking_subscription']} {channel_ref}")
+    invite_hash = extract_invite_hash(channel_ref)
+
+    if invite_hash:
+        try:
+            invite_state = await client(CheckChatInviteRequest(invite_hash))
+        except Exception as exc:
+            raise ValueError(f"{T['source_subscribe_failed']} {channel_ref}") from exc
+
+        if isinstance(invite_state, types.ChatInviteAlready):
+            entity = invite_state.chat
+            channel_name = getattr(entity, "title", None) or getattr(entity, "username", "unknown")
+            print(f"✅ {T['source_already_subscribed']} : {channel_name}")
+            return entity
+
+        try:
+            join_result = await client(ImportChatInviteRequest(invite_hash))
+        except UserAlreadyParticipantError:
+            invite_state = await client(CheckChatInviteRequest(invite_hash))
+            if isinstance(invite_state, types.ChatInviteAlready):
+                entity = invite_state.chat
+                channel_name = getattr(entity, "title", None) or getattr(entity, "username", "unknown")
+                print(f"✅ {T['source_already_subscribed']} : {channel_name}")
+                return entity
+            raise ValueError(f"{T['source_subscribe_failed']} {channel_ref}")
+        except Exception as exc:
+            raise ValueError(f"{T['source_subscribe_failed']} {channel_ref}") from exc
+
+        if getattr(join_result, "chats", None):
+            entity = join_result.chats[0]
+            channel_name = getattr(entity, "title", None) or getattr(entity, "username", "unknown")
+            print(f"✅ {T['source_subscribed']} : {channel_name}")
+            return entity
+
+        invite_state = await client(CheckChatInviteRequest(invite_hash))
+        if isinstance(invite_state, types.ChatInviteAlready):
+            entity = invite_state.chat
+            channel_name = getattr(entity, "title", None) or getattr(entity, "username", "unknown")
+            print(f"✅ {T['source_subscribed']} : {channel_name}")
+            return entity
+
+        raise ValueError(f"{T['source_subscribe_failed']} {channel_ref}")
+
+    try:
+        await client(JoinChannelRequest(channel_ref))
+        entity = await client.get_entity(channel_ref)
+        channel_name = getattr(entity, "title", None) or getattr(entity, "username", "unknown")
+        print(f"✅ {T['source_subscribed']} : {channel_name}")
+        return entity
+    except UserAlreadyParticipantError:
+        entity = await client.get_entity(channel_ref)
+        channel_name = getattr(entity, "title", None) or getattr(entity, "username", "unknown")
+        print(f"✅ {T['source_already_subscribed']} : {channel_name}")
+        return entity
+    except Exception as exc:
+        raise ValueError(f"{T['source_subscribe_failed']} {channel_ref}") from exc
+
+
 async def resolve_source_channel_ids():
     source_channel_refs = read_source_channel_refs()
     source_channel_ids = []
@@ -82,7 +175,7 @@ async def resolve_source_channel_ids():
     print(T["resolving_sources"])
     for channel_ref in source_channel_refs:
         try:
-            entity = await client.get_entity(channel_ref)
+            entity = await ensure_source_subscription(channel_ref)
         except Exception as exc:
             raise ValueError(f"{T['source_not_found']} {channel_ref}") from exc
 
