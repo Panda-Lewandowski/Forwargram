@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -10,6 +11,7 @@ from telethon.tl.functions.channels import JoinChannelRequest
 from telethon.tl.functions.messages import CheckChatInviteRequest, ImportChatInviteRequest
 from env_loader import load_project_env
 from lang import T
+from rss import RssState, read_feed_urls, rss_worker
 
 load_project_env()
 PATH_RESOLUTION_ROOTS = [
@@ -217,6 +219,25 @@ async def main():
     source_channel_ids = await resolve_source_channel_ids()
     target_channel_id = await resolve_target_channel()
 
+    rss_task = None
+    rss_feeds_file = os.environ.get("RSS_FEEDS_FILE", "").strip()
+    if rss_feeds_file:
+        rss_state_file = os.environ.get("RSS_STATE_FILE", "").strip()
+        if not rss_state_file:
+            raise ValueError("RSS_STATE_FILE is required when RSS_FEEDS_FILE is set")
+        rss_urls = read_feed_urls(rss_feeds_file)
+        rss_interval = int(os.environ.get("RSS_POLL_INTERVAL_SECONDS", "900"))
+        if rss_interval < 60:
+            raise ValueError("RSS_POLL_INTERVAL_SECONDS must be at least 60")
+        rss_state = RssState(rss_state_file)
+        rss_send_latest = os.environ.get("RSS_SEND_LATEST_ON_FIRST_POLL", "0") == "1"
+        rss_task = asyncio.create_task(
+            rss_worker(
+                rss_urls, rss_state, client, target_channel_id, rss_interval,
+                rss_send_latest,
+            )
+        )
+
     @client.on(events.Album(chats=source_channel_ids))
     async def album_handler(event):
         print(T["new_message"])
@@ -235,6 +256,14 @@ async def main():
         print(f"{T['forwarded']} {target_channel_id}")
 
     print(T["listening"])
-    await client.run_until_disconnected()
+    try:
+        await client.run_until_disconnected()
+    finally:
+        if rss_task:
+            rss_task.cancel()
+            try:
+                await rss_task
+            except asyncio.CancelledError:
+                pass
 
 client.loop.run_until_complete(main())

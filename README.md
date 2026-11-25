@@ -103,3 +103,32 @@ docker compose up -d
 - Authentication happens **only once**: the Telegram session is saved.
 - You must be a **member of both source and destination channels**.
 - Only **new messages** are forwarded – history is not retrieved.
+
+## RSS and Atom feeds (opt-in)
+
+The same process can post new RSS or Atom entries to its configured `TARGET_CHANNEL_ID`.
+RSS is disabled unless `RSS_FEEDS_FILE` is set, so the two deployed applications can
+be configured independently. Telegram forwarding continues as before.
+
+To pilot one feed, copy `rss_feeds.txt.example` to `rss_feeds.txt` and configure
+**only the intended application**:
+
+```env
+RSS_FEEDS_FILE=/app/rss_feeds.txt
+RSS_STATE_FILE=/data/rss_state.sqlite3
+RSS_POLL_INTERVAL_SECONDS=900
+RSS_SEND_LATEST_ON_FIRST_POLL=1
+```
+
+The feeds file contains one HTTP(S) feed URL per line. Mount that file at the path
+in `RSS_FEEDS_FILE`. Mount a persistent, writable volume at `/data`, or set
+`RSS_STATE_FILE` to another persistent, writable location. For local Compose runs,
+`RSS_FEEDS_FILE=/config/rss_feeds.txt` uses the repository's read-only config mount;
+the state database must still be on a writable persistent volume.
+
+On the first successful poll of each feed, existing entries are recorded without
+posting them by default. Set `RSS_SEND_LATEST_ON_FIRST_POLL=1` for a pilot: it posts
+only the first (normally newest) entry from each feed once. Later entries are
+posted oldest first, with source, title, and link.
+An entry is marked sent only after Telegram accepts it, so a failed send is
+retried. Feed errors are logged and do not stop Telegram forwarding.

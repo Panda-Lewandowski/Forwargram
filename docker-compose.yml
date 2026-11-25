@@ -6,6 +6,10 @@ services:
       - ${ENV_FILE:-.env}
     volumes:
       - ./:/config:ro
+      - rss_state:/data
     restart: unless-stopped
     stdin_open: true
     tty: true
+
+volumes:
+  rss_state:
