@@ -4,3 +4,9 @@ https://fortelabs.com/blog/author/fortelabs/feed/feed
 https://peterattiamd.com/feed/
 https://letters.thedankoe.com/feed
 https://www.lennysnewsletter.com/feed
+
+# News sources are delivered to the same Think channel.
+https://feeds.feedburner.com/TheHackersNews
+https://feeds.feedburner.com/securityweek
+https://xakep.ru/feed/
+https://osintnewsletter.com/feed

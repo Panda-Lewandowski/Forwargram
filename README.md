@@ -128,6 +128,8 @@ the state database must still be on a writable persistent volume.
 
 For Coolify's Dockerfile deployments, the image also includes two source lists
 from the Notion table: `/app/rss_feeds_news.txt` and `/app/rss_feeds_think.txt`.
+The Think list currently includes both Think and News sources, routed to the
+same Telegram channel.
 Set `RSS_FEEDS_FILE` independently for each application. The existing
 `TARGET_CHANNEL_ID` determines that application's Telegram destination. Give
 each application its own persistent `/data` volume and set
