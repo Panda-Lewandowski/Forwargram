@@ -1,0 +1,5 @@
+# News sources from Notion: Источники информации
+https://feeds.feedburner.com/TheHackersNews
+https://feeds.feedburner.com/securityweek
+https://xakep.ru/feed/
+https://osintnewsletter.com/feed

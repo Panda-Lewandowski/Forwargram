@@ -126,6 +126,15 @@ in `RSS_FEEDS_FILE`. Mount a persistent, writable volume at `/data`, or set
 `RSS_FEEDS_FILE=/config/rss_feeds.txt` uses the repository's read-only config mount;
 the state database must still be on a writable persistent volume.
 
+For Coolify's Dockerfile deployments, the image also includes two source lists
+from the Notion table: `/app/rss_feeds_news.txt` and `/app/rss_feeds_think.txt`.
+Set `RSS_FEEDS_FILE` independently for each application. The existing
+`TARGET_CHANNEL_ID` determines that application's Telegram destination. Give
+each application its own persistent `/data` volume and set
+`RSS_STATE_FILE=/data/rss_state.sqlite3`. Leave
+`RSS_SEND_LATEST_ON_FIRST_POLL` unset to baseline existing posts without a burst
+of old messages during deployment.
+
 On the first successful poll of each feed, existing entries are recorded without
 posting them by default. Set `RSS_SEND_LATEST_ON_FIRST_POLL=1` for a pilot: it posts
 only the first (normally newest) entry from each feed once. Later entries are

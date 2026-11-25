@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ ./
+COPY rss_feeds_news.txt rss_feeds_think.txt ./
 WORKDIR /app
 
 # Lance le script
