@@ -5,6 +5,12 @@ https://peterattiamd.com/feed/
 https://letters.thedankoe.com/feed
 https://www.lennysnewsletter.com/feed
 
+# AI products, agent security, and personal productivity with agents.
+https://eugeneyan.com/rss/
+https://embracethered.com/blog/index.xml
+https://www.oneusefulthing.org/feed
+https://simonwillison.net/atom/entries/
+
 # News sources are delivered to the same Think channel.
 https://feeds.feedburner.com/TheHackersNews
 https://feeds.feedburner.com/securityweek
