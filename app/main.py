@@ -105,6 +105,12 @@ def read_source_channel_refs():
                 continue
             refs.append(normalize_channel_ref(line))
 
+    extra_channels = os.environ.get("SOURCE_CHANNELS_EXTRA", "")
+    for raw_ref in extra_channels.replace(",", "\n").splitlines():
+        ref = normalize_channel_ref(raw_ref)
+        if ref and ref not in refs:
+            refs.append(ref)
+
     if not refs:
         raise ValueError(f"{T['source_file_empty']} {source_channels_path}")
 

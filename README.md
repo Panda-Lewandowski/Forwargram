@@ -61,6 +61,7 @@ Required variables:
 - `SESSION_STRING` : persistent session string
 - `MODE` : either `dev` or `prod`
 - `SOURCE_CHANNELS_FILE` : path to file with source channels (one line = one channel link)
+- `SOURCE_CHANNELS_EXTRA` : optional comma- or newline-separated channels added to the file list for one instance
 - `TARGET_CHANNEL_ID` : destination channel numeric ID
 
 Example `SOURCE_CHANNELS_FILE` content:
